@@ -55,6 +55,18 @@ def test_name_over_the_byte_limit_is_shortened(tmp_path):
     assert len(fit_name(tmp_path, name).encode()) <= 255
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows names are checked by length")
+def test_long_names_are_shortened_where_reported_as_not_found(tmp_path, monkeypatch):
+    # Like mergerfs, which reports ENOENT rather than ENAMETOOLONG
+    def not_found(path):
+        raise FileNotFoundError(path)
+
+    monkeypatch.setattr("bandcampsync.names.os.lstat", not_found)
+
+    assert fit_name(tmp_path, "a" * 255) == "a" * 255
+    assert len(fit_name(tmp_path, "a" * 256).encode()) <= 255
+
+
 def test_combining_marks_are_removed_before_cutting(tmp_path):
     fitted = fit_name(tmp_path, ZALGO_NAME)
 

@@ -80,9 +80,27 @@ def is_usable_name(directory, name):
     try:
         os.lstat(os.path.join(directory, name))
     except FileNotFoundError:
-        return True
+        return (
+            os.name == "nt"
+            or len(name.encode("utf-8", "surrogatepass")) <= 255
+            or reports_long_names(directory)
+        )
     except (OSError, ValueError):
         return False
+    return True
+
+
+def reports_long_names(directory):
+    """
+    Some filesystems, such as mergerfs, report a name that's too long as not being found,
+    so check they refuse a name which is too long everywhere.
+    """
+    try:
+        os.lstat(os.path.join(directory, "x" * 1024))
+    except FileNotFoundError:
+        return False
+    except OSError:
+        pass
     return True
 
 
